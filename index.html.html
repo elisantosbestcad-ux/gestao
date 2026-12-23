@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BestCad — Gestão de Vendas, Clientes e Centros de Custo</title>
+<style>
+  :root{
+    /* Tema escuro (navy + dourado) */
+    --verde:#1f6f4a; --verde-esc:#17553a; --creme:#faf7f2; --ink:#1d2521;
+    --muted:#5d6b64; --linha:#e3ded5; --raio:12px;
+    --vermelho:#a53434; --ambar:#8a6100;
+
+    --fundo:#0d1a2d;        /* fundo da página */
+    --fundo-2:#122540;      /* topo */
+    --card:#152b49;         /* cartões */
+    --card-2:#1b3558;       /* cabeçalhos de tabela / blocos */
+    --linha-d:#274468;      /* bordas */
+    --texto:#eef2f8;        /* texto principal */
+    --texto-2:#9db2cc;      /* texto secundário */
+    --ouro:#f0d9a8;         /* destaque */
+    --ouro-2:#d9bd84;       /* destaque hover */
+    --ouro-ink:#1a2740;     /* texto sobre dourado */
+    --ok:#4ea87a; --erro:#e08181;
+
+    --verde:#1f6f4a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--texto);
+    background:radial-gradient(1100px 600px at 50% -10%, #17314f 0%, var(--fundo) 55%) fixed;
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  code{background:rgba(240,217,168,.12);color:var(--ouro);padding:1px 5px;border-radius:5px;font-size:.82em}
+  h1,h2,h3{margin:0;line-height:1.25;letter-spacing:-.02em}
+  a{color:var(--ouro)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Topo ---------- */
+  header.site{background:var(--fundo-2);color:var(--texto);border-bottom:1px solid var(--linha-d)}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px;flex-wrap:wrap}
+  .marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--texto)}
+  .marca .logo{
+    width:46px;height:46px;border-radius:50%;flex:0 0 auto;object-fit:cover;
+    background:transparent;border:0;box-shadow:0 0 0 2px rgba(240,217,168,.45), 0 4px 14px rgba(0,0,0,.35);
+    display:block;
+  }
+  .marca strong{font-size:1.12rem;color:var(--ouro);letter-spacing:.04em;text-transform:uppercase}
+  @media (max-width:600px){
+    .wrap{padding:0 12px}
+    .marca{gap:8px;min-width:0}
+    .marca .logo{width:38px;height:38px}
+    .marca strong{font-size:.98rem}
+    .marca small{font-size:.6rem;line-height:1.3}
+    .topo{min-height:auto;padding:10px 0}
+    .topo .acoes{width:100%}
+    .topo .acoes .btn{flex:1;padding:9px 10px;font-size:.82rem;min-height:38px}
+    .aba{padding:12px 10px;font-size:.85rem}
+    .cartao{padding:14px}
+    .linha2{grid-template-columns:1fr}
+    .item-venda{grid-template-columns:1fr 64px 34px;grid-template-areas:"prod qtd x" "sub sub sub"}
+    .item-venda select{grid-area:prod}
+    .item-venda input{grid-area:qtd}
+    .item-venda .sub{grid-area:sub;text-align:left}
+    .item-venda .btn-x{grid-area:x}
+    .kpis{grid-template-columns:1fr 1fr}
+    .kpi strong{font-size:1.05rem}
+    .grupo-cliente > header{padding:12px}
+    .grupo-cliente .sub-grupo{padding:10px 8px}
+  }
+  .marca small{display:block;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2)}
+  .topo .acoes{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* ---------- Abas ---------- */
+  nav.abas{background:rgba(13,26,45,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha-d);position:sticky;top:0;z-index:30}
+  .abas .wrap{    display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .aba{
+    background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;
+    font:inherit;font-weight:600;font-size:.92rem;color:var(--texto-2);
+    padding:14px 14px;white-space:nowrap;
+  }
+  .aba:hover{color:var(--ouro)}
+  .aba.ativa{color:var(--ouro);border-bottom-color:var(--ouro)}
+
+  main{padding:26px 0 70px}
+  .painel{display:none}
+  .painel.ativo{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ---------- Cartões / formulários ---------- */
+  .grid2{display:grid;gap:20px;grid-template-columns:1fr}
+  @media(min-width:920px){ .grid2{grid-template-columns:380px 1fr} .grid2.invertido{grid-template-columns:1fr 380px} }
+
+  .cartao{background:var(--card);border:1px solid var(--linha-d);border-radius:var(--raio);padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .cartao > h2{font-size:1.06rem;margin-bottom:4px;color:var(--ouro)}
+  .cartao .ajuda{color:var(--texto-2);font-size:.83rem;margin:0 0 16px}
+
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:.8rem;font-weight:700;color:var(--texto-2);margin-bottom:5px}
+  .campo input,.campo select{
+    width:100%;padding:10px 12px;border:1px solid var(--linha-d);border-radius:9px;
+    font:inherit;font-size:.92rem;background:#0f2340;color:var(--texto);min-height:42px;
+  }
+  .campo input::placeholder{color:#5f7796}
+  .campo select option{background:#0f2340;color:var(--texto)}
+  .campo input:focus,.campo select:focus{outline:2px solid rgba(240,217,168,.35);border-color:var(--ouro)}
+  .campo input[readonly]{background:#0b1c33;color:var(--ouro);font-weight:700}
+  .campo .dica{font-size:.74rem;color:var(--texto-2);margin-top:4px}
+  .linha2{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+
+  button{font:inherit}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    background:var(--ouro);color:var(--ouro-ink);border:0;border-radius:9px;cursor:pointer;
+    padding:11px 16px;font-weight:800;font-size:.9rem;min-height:42px;
+  }
+  .btn:hover{background:var(--ouro-2)}
+  .btn.largo{width:100%}
+  .btn.claro{background:transparent;color:var(--ouro);border:1px solid rgba(240,217,168,.55)}
+  .btn.claro:hover{background:rgba(240,217,168,.14);color:var(--ouro)}
+  .btn.sec{background:var(--card-2);color:var(--texto);border:1px solid var(--linha-d)}
+  .btn.sec:hover{background:#234369}
+  .btn.perigo{background:transparent;color:var(--erro);border:1px solid rgba(224,129,129,.45)}
+  .btn.perigo:hover{background:rgba(224,129,129,.14)}
+  .btn.mini{padding:6px 10px;min-height:32px;font-size:.78rem;border-radius:7px}
+
+  /* ---------- Tabelas ---------- */
+  .tab-wrap{overflow-x:auto;border:1px solid var(--linha-d);border-radius:var(--raio);background:var(--card)}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  thead th{
+    text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--texto-2);background:var(--card-2);padding:10px 12px;white-space:nowrap;
+    border-bottom:1px solid var(--linha-d);
+  }
+  tbody td{padding:10px 12px;border-bottom:1px solid rgba(39,68,104,.6);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#193252}
+  td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .vazio-tab{padding:34px 16px;text-align:center;color:var(--texto-2);font-size:.9rem}
+
+  .pill{
+    display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;
+    background:rgba(240,217,168,.14);color:var(--ouro);border:1px solid rgba(240,217,168,.3);
+  }
+  .pill.neutra{background:rgba(157,178,204,.12);color:var(--texto-2);border:1px solid rgba(157,178,204,.25)}
+  .pill.cancelada{background:rgba(224,129,129,.14);color:var(--erro);border:1px solid rgba(224,129,129,.35)}
+
+  .acoes-tab{display:flex;gap:6px;justify-content:flex-end}
+
+  /* ---------- Vendas ---------- */
+  .itens-venda{border:1px solid var(--linha-d);border-radius:10px;padding:10px;margin-bottom:12px;background:#102441}
+  .item-venda{display:grid;grid-template-columns:minmax(0,1fr) 70px 92px 34px;gap:8px;align-items:center;margin-bottom:8px}
+  .item-venda:last-child{margin-bottom:0}
+  .item-venda select,.item-venda input{
+    width:100%;min-width:0;padding:8px 9px;border:1px solid var(--linha-d);border-radius:8px;font:inherit;font-size:.86rem;background:#0f2340;color:var(--texto);
+  }
+  .item-venda select option{background:#0f2340;color:var(--texto)}
+  .item-venda .sub{font-size:.82rem;font-weight:700;text-align:right;color:var(--ouro);font-variant-numeric:tabular-nums}
+  .btn-x{
+    width:34px;height:34px;border-radius:8px;border:1px solid rgba(224,129,129,.45);background:transparent;
+    color:var(--erro);cursor:pointer;font-size:1rem;line-height:1;padding:0;
+  }
+  .btn-x:hover{background:rgba(224,129,129,.14)}
+
+  .resumo{
+    background:var(--card-2);border:1px solid var(--linha-d);border-radius:10px;padding:12px 14px;
+    font-size:.88rem;margin-bottom:14px;
+  }
+  .resumo .l{display:flex;justify-content:space-between;padding:3px 0;color:var(--texto-2)}
+  .resumo .l strong{color:var(--texto)}
+  .resumo .l.total{border-top:1px solid var(--linha-d);margin-top:6px;padding-top:8px;font-size:1.02rem;font-weight:800;color:var(--texto)}
+  .resumo .l.total strong{color:var(--ouro)}
+
+  /* ---------- Relatório ---------- */
+  .filtros{display:grid;gap:12px;grid-template-columns:1fr;margin-bottom:18px}
+  @media(min-width:700px){ .filtros{grid-template-columns:1fr 1fr 1fr auto;align-items:end} }
+  .kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--linha-d);border-radius:var(--raio);padding:14px 16px}
+  .kpi b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-2);margin-bottom:5px}
+  .kpi strong{font-size:1.28rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ouro)}
+
+  .grupo-cliente{background:var(--card);border:1px solid var(--linha-d);border-radius:var(--raio);margin-bottom:16px;overflow:hidden}
+  .grupo-cliente > header{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:14px 16px;background:var(--card-2);border-bottom:1px solid var(--linha-d);
+  }
+  .grupo-cliente h3{font-size:1rem;color:var(--ouro)}
+  .grupo-cliente header .tot{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ouro);font-size:1.05rem}
+  .grupo-cliente header .desc{font-size:.78rem;color:var(--texto-2)}
+  .grupo-cliente .sub-grupo{padding:12px 16px;border-bottom:1px solid rgba(39,68,104,.6)}
+  .grupo-cliente .sub-grupo:last-child{border-bottom:0}
+  .sub-grupo h4{
+    font-size:.84rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;color:var(--texto);
+  }
+  .sub-grupo h4 span{color:var(--texto-2);font-weight:600;font-variant-numeric:tabular-nums}
+  .sub-grupo table{font-size:.84rem}
+  .sub-grupo thead th{background:transparent;padding:6px 8px}
+  .sub-grupo tbody td{padding:6px 8px}
+
+  /* ---------- Aviso / toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
+    background:var(--ouro);color:var(--ouro-ink);padding:12px 18px;border-radius:999px;font-size:.87rem;
+    font-weight:800;z-index:90;opacity:0;pointer-events:none;transition:.22s ease;max-width:calc(100% - 32px);text-align:center;
+    box-shadow:0 10px 28px rgba(0,0,0,.4);
+  }
+  .toast.visivel{opacity:1;transform:translate(-50%,0)}
+  .toast.erro{background:#8f2f2f;color:#fff}
+
+  .oculto{display:none!important}
+  .rodape-nota{margin-top:26px;color:var(--texto-2);font-size:.78rem;text-align:center}
+
+  @media print{
+    header.site,nav.abas,.filtros,.no-print,.toast{display:none!important}
+    body{background:#fff;color:#111}
+    .cartao,.tab-wrap,.kpi,.grupo-cliente{background:#fff;border-color:#ccc;box-shadow:none;color:#111}
+    .cartao > h2,.grupo-cliente h3,.kpi strong{color:#1a2740}
+    thead th{background:#f2f2f2;color:#333}
+    .grupo-cliente > header{background:#f7f7f7}
+    .sub-grupo h4,.grupo-cliente header .desc{color:#333}
+    .pill{background:#eee;color:#222;border-color:#ccc}
+    .painel{display:none!important}
+    .painel.ativo{display:block!important}
+    .grupo-cliente{break-inside:avoid;border-color:#ccc}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap topo">
+    <a class="marca" href="#">
+      <img class="logo" src="img/bestcad-logo.jpg" alt="BestCad — Arte, Digitalização e Plotagem" width="46" height="46">
+      <span>
+        <strong>BestCad</strong>
+        <small>Gestão de vendas · Clientes · Centros de custo</small>
+      </span>
+    </a>
+    <div class="acoes">
+      <button class="btn claro" id="btnPlanilha">Baixar planilha (XLSX)</button>
+      <button class="btn claro" id="btnExportar">Backup JSON</button>
+      <button class="btn claro" id="btnImportar">Importar</button>
+      <input type="file" id="arqImport" accept="application/json" class="oculto">
+    </div>
+  </div>
+</header>
+
+<nav class="abas">
+  <div class="wrap" role="tablist">
+    <button class="aba ativa" data-painel="p-vendas">Nova venda</button>
+    <button class="aba" data-painel="p-clientes">Clientes</button>
+    <button class="aba" data-painel="p-centros">Centros de custo</button>
+    <button class="aba" data-painel="p-produtos">Produtos</button>
+    <button class="aba" data-painel="p-relatorio">Relatório</button>
+    <button class="aba" data-painel="p-historico">Vendas</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ================= NOVA VENDA ================= -->
+  <section class="painel ativo" id="p-vendas">
+    <div class="grid2">
+      <div class="cartao">
+        <h2>Registrar venda</h2>
+        <p class="ajuda">O número da venda é gerado automaticamente.</p>
+
+        <div class="campo">
+          <label for="vNumero">Número da venda</label>
+          <input id="vNumero" readonly>
+          <div class="dica">Sequencial e não editável.</div>
+        </div>
+
+        <div class="campo">
+          <label for="vCliente">Cliente *</label>
+          <select id="vCliente"></select>
+          <div class="dica" id="vClienteInfo"></div>
+        </div>
+
+        <div class="campo">
+          <label for="vCentro">Centro de custo *</label>
+          <select id="vCentro"></select>
+          <div class="dica">Somente centros vinculados ao cliente escolhido.</div>
+        </div>
+
+        <div class="campo">
+          <label for="vData">Data</label>
+          <input type="date" id="vData">
+        </div>
+
+        <div class="campo">
+          <label>Itens</label>
+          <div class="itens-venda" id="itensVenda"></div>
+          <button class="btn sec mini" id="btnAddItem" type="button">+ Adicionar item</button>
+        </div>
+
+        <div class="campo">
+          <label for="vDescExtra">Desconto adicional (%)</label>
+          <input type="number" id="vDescExtra" min="0" max="100" step="0.01" value="0">
+          <div class="dica">Aplicado depois do desconto do cliente.</div>
+        </div>
+
+        <div class="campo">
+          <label for="vObs">Observação</label>
+          <input id="vObs" placeholder="Opcional">
+        </div>
+
+        <div class="resumo" id="resumoVenda"></div>
+
+        <button class="btn largo" id="btnSalvarVenda">Salvar venda</button>
+        <button class="btn sec largo" id="btnLimparVenda" style="margin-top:8px">Limpar</button>
+      </div>
+
+      <div class="cartao">
+        <h2>Últimas vendas</h2>
+        <p class="ajuda">As 10 vendas mais recentes.</p>
+        <div class="tab-wrap">
+          <table>
+            <thead>
+              <tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Centro de custo</th><th class="num">Total</th></tr>
+            </thead>
+            <tbody id="ultimasVendas"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CLIENTES ================= -->
+  <section class="painel" id="p-clientes">
+    <div class="grid2">
+      <div class="cartao">
+        <h2 id="tituloFormCliente">Novo cliente</h2>
+        <p class="ajuda">O desconto é aplicado automaticamente em todas as vendas do cliente.</p>
+        <form id="formCliente">
+          <input type="hidden" id="cliId">
+          <div class="campo">
+            <label for="cliNome">Nome / Razão social *</label>
+            <input id="cliNome" required maxlength="120" placeholder="Ex.: Mercado Bom Preço Ltda">
+          </div>
+          <div class="linha2">
+            <div class="campo">
+              <label for="cliDoc">CPF / CNPJ</label>
+              <input id="cliDoc" maxlength="20" placeholder="Somente números">
+            </div>
+            <div class="campo">
+              <label for="cliTel">Telefone</label>
+              <input id="cliTel" maxlength="20" placeholder="(11) 99999-9999">
+            </div>
+          </div>
+          <div class="campo">
+            <label for="cliEmail">E-mail</label>
+            <input id="cliEmail" type="email" maxlength="120" placeholder="contato@cliente.com">
+          </div>
+          <div class="linha2">
+            <div class="campo">
+              <label for="cliDesc">Desconto (%)</label>
+              <input id="cliDesc" type="number" min="0" max="100" step="0.01" value="0">
+            </div>
+            <div class="campo">
+              <label for="cliAtivo">Situação</label>
+              <select id="cliAtivo"><option value="1">Ativo</option><option value="0">Inativo</option></select>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="cliObs">Observação</label>
+            <input id="cliObs" maxlength="200" placeholder="Opcional">
+          </div>
+          <button class="btn largo" type="submit" id="btnSalvarCliente">Cadastrar cliente</button>
+          <button class="btn sec largo" type="button" id="btnCancelarCliente" style="margin-top:8px">Cancelar edição</button>
+        </form>
+      </div>
+
+      <div class="cartao">
+        <h2>Clientes cadastrados</h2>
+        <p class="ajuda" id="resumoClientes"></p>
+        <div class="tab-wrap">
+          <table>
+            <thead>
+              <tr><th>Nome</th><th>Contato</th><th class="num">Desconto</th><th class="num">Centros</th><th>Vendas</th><th class="num">Total</th><th></th></tr>
+            </thead>
+            <tbody id="tabClientes"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CENTROS DE CUSTO ================= -->
+  <section class="painel" id="p-centros">
+    <div class="grid2">
+      <div class="cartao">
+        <h2 id="tituloFormCentro">Novo centro de custo</h2>
+        <p class="ajuda">Cada centro de custo pertence a um cliente.</p>
+        <form id="formCentro">
+          <input type="hidden" id="cenId">
+          <div class="campo">
+            <label for="cenCliente">Cliente *</label>
+            <select id="cenCliente" required></select>
+          </div>
+          <div class="linha2">
+            <div class="campo">
+              <label for="cenCodigo">Código</label>
+              <input id="cenCodigo" maxlength="20" placeholder="Ex.: CC-001">
+            </div>
+            <div class="campo">
+              <label for="cenAtivo">Situação</label>
+              <select id="cenAtivo"><option value="1">Ativo</option><option value="0">Inativo</option></select>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="cenNome">Descrição *</label>
+            <input id="cenNome" required maxlength="120" placeholder="Ex.: Filial Centro">
+          </div>
+          <button class="btn largo" type="submit" id="btnSalvarCentro">Cadastrar centro de custo</button>
+          <button class="btn sec largo" type="button" id="btnCancelarCentro" style="margin-top:8px">Cancelar edição</button>
+        </form>
+      </div>
+
+      <div class="cartao">
+        <h2>Centros de custo</h2>
+        <p class="ajuda" id="resumoCentros"></p>
+        <div class="campo" style="max-width:320px">
+          <label for="filtroCentroCliente">Filtrar por cliente</label>
+          <select id="filtroCentroCliente"><option value="">Todos os clientes</option></select>
+        </div>
+        <div class="tab-wrap">
+          <table>
+            <thead>
+              <tr><th>Código</th><th>Descrição</th><th>Cliente</th><th>Situação</th><th class="num">Vendas</th><th class="num">Total</th><th></th></tr>
+            </thead>
+            <tbody id="tabCentros"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRODUTOS ================= -->
+  <section class="painel" id="p-produtos">
+    <div class="grid2">
+      <div class="cartao">
+        <h2 id="tituloFormProduto">Novo produto</h2>
+        <p class="ajuda">O valor unitário é usado no cálculo das vendas.</p>
+        <form id="formProduto">
+          <input type="hidden" id="proId">
+          <div class="linha2">
+            <div class="campo">
+              <label for="proCodigo">Código / SKU</label>
+              <input id="proCodigo" maxlength="20" placeholder="Ex.: P-001">
+            </div>
+            <div class="campo">
+              <label for="proUnidade">Unidade</label>
+              <input id="proUnidade" maxlength="6" value="UN" placeholder="UN / KG / CX">
+            </div>
+          </div>
+          <div class="campo">
+            <label for="proNome">Nome *</label>
+            <input id="proNome" required maxlength="120" placeholder="Ex.: Camiseta Básica">
+          </div>
+          <div class="linha2">
+            <div class="campo">
+              <label for="proValor">Valor unitário (R$) *</label>
+              <input id="proValor" type="number" min="0" step="0.01" required value="0">
+            </div>
+            <div class="campo">
+              <label for="proAtivo">Situação</label>
+              <select id="proAtivo"><option value="1">Ativo</option><option value="0">Inativo</option></select>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="proDesc">Descrição</label>
+            <input id="proDesc" maxlength="200" placeholder="Opcional">
+          </div>
+          <button class="btn largo" type="submit" id="btnSalvarProduto">Cadastrar produto</button>
+          <button class="btn sec largo" type="button" id="btnCancelarProduto" style="margin-top:8px">Cancelar edição</button>
+        </form>
+      </div>
+
+      <div class="cartao">
+        <h2>Produtos</h2>
+        <p class="ajuda" id="resumoProdutos"></p>
+        <div class="tab-wrap">
+          <table>
+            <thead>
+              <tr><th>Código</th><th>Produto</th><th>Un.</th><th class="num">Valor unitário</th><th>Situação</th><th class="num">Qtd. vendida</th><th></th></tr>
+            </thead>
+            <tbody id="tabProdutos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RELATÓRIO ================= -->
+  <section class="painel" id="p-relatorio">
+    <div class="cartao" style="margin-bottom:18px">
+      <h2>Relatório de vendas por cliente e centro de custo</h2>
+      <p class="ajuda">Agrupado por cliente e, dentro dele, por centro de custo.</p>
+      <div class="filtros">
+        <div class="campo" style="margin:0">
+          <label for="rDe">De</label>
+          <input type="date" id="rDe">
+        </div>
+        <div class="campo" style="margin:0">
+          <label for="rAte">Até</label>
+          <input type="date" id="rAte">
+        </div>
+        <div class="campo" style="margin:0">
+          <label for="rCliente">Cliente</label>
+          <select id="rCliente"><option value="">Todos</option></select>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnGerarRel">Gerar</button>
+          <button class="btn sec" id="btnLimparFiltros">Limpar</button>
+          <button class="btn sec" id="btnImprimir">Imprimir / PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpisRelatorio"></div>
+    <div id="relatorio"></div>
+  </section>
+
+  <!-- ================= HISTÓRICO ================= -->
+  <section class="painel" id="p-historico">
+    <div class="cartao">
+      <h2>Vendas registradas</h2>
+      <p class="ajuda" id="resumoVendas"></p>
+      <div class="campo" style="max-width:360px">
+        <label for="filtroVendaTexto">Buscar por número, cliente, centro de custo ou produto</label>
+        <input id="filtroVendaTexto" placeholder="Digite para filtrar...">
+      </div>
+      <div class="tab-wrap">
+        <table>
+          <thead>
+            <tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Centro de custo</th><th class="num">Itens</th><th class="num">Bruto</th><th class="num">Desconto</th><th class="num">Total</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody id="tabVendas"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <p class="rodape-nota">Os dados ficam salvos neste navegador. Use “Exportar dados” para fazer backup.</p>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="planilha.js"></script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     PERSISTÊNCIA
+     ============================================================ */
+  var CHAVE = "gestao-vendas-v1";
+  var db = carregar();
+
+  function vazio(){
+    return { clientes:[], centros:[], produtos:[], vendas:[], seq:0 };
+  }
+  function carregar(){
+    try{
+      var raw = localStorage.getItem(CHAVE);
+      if(!raw) return vazio();
+      var d = JSON.parse(raw);
+      return {
+        clientes: d.clientes || [], centros: d.centros || [],
+        produtos: d.produtos || [], vendas: d.vendas || [],
+        seq: d.seq || 0
+      };
+    }catch(e){ return vazio(); }
+  }
+  function salvar(){
+    try{ localStorage.setItem(CHAVE, JSON.stringify(db)); }
+    catch(e){ toast("Não foi possível salvar os dados.", true); }
+  }
+  function id(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  /* ============================================================
+     UTILITÁRIOS
+     ============================================================ */
+  var brl = new Intl.NumberFormat("pt-BR", { style:"currency", currency:"BRL" });
+  var numFmt = new Intl.NumberFormat("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function moeda(v){ return brl.format(Number(v) || 0); }
+  function pct(v){ return numFmt.format(Number(v) || 0) + "%"; }
+  function hoje(){
+    var d = new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var dia = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + dia;
+  }
+  function dataBR(iso){
+    if(!iso) return "—";
+    var p = iso.split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso;
+  }
+  function arred(v){ return Math.round((Number(v) + Number.EPSILON) * 100) / 100; }
+
+  var toastTimer;
+  function toast(msg, erro){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.toggle("erro", !!erro);
+    el.classList.add("visivel");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("visivel"); }, 2400);
+  }
+
+  function cliPorId(x){ return db.clientes.find(function(c){ return c.id === x; }); }
+  function cenPorId(x){ return db.centros.find(function(c){ return c.id === x; }); }
+  function proPorId(x){ return db.produtos.find(function(p){ return p.id === x; }); }
+
+  function centrosDoCliente(cliId){
+    return db.centros.filter(function(c){ return c.clienteId === cliId; });
+  }
+  function vendasDoCliente(cliId){
+    return db.vendas.filter(function(v){ return v.clienteId === cliId && v.status !== "cancelada"; });
+  }
+  function totalVenda(v){ return Number(v.total) || 0; }
+
+  /* ============================================================
+     ABAS
+     ============================================================ */
+  document.querySelectorAll(".aba").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".aba").forEach(function(x){ x.classList.remove("ativa"); });
+      document.querySelectorAll(".painel").forEach(function(x){ x.classList.remove("ativo"); });
+      b.classList.add("ativa");
+      document.getElementById(b.dataset.painel).classList.add("ativo");
+      window.scrollTo({ top:0, behavior:"smooth" });
+    });
+  });
+
+  /* ============================================================
+     CLIENTES
+     ============================================================ */
+  var formCliente = document.getElementById("formCliente");
+
+  formCliente.addEventListener("submit", function(e){
+    e.preventDefault();
+    var nome = document.getElementById("cliNome").value.trim();
+    if(!nome){ toast("Informe o nome do cliente.", true); return; }
+
+    var desc = Number(document.getElementById("cliDesc").value) || 0;
+    if(desc < 0 || desc > 100){ toast("O desconto deve ficar entre 0 e 100%.", true); return; }
+
+    var editId = document.getElementById("cliId").value;
+    var dados = {
+      nome: nome,
+      doc: document.getElementById("cliDoc").value.trim(),
+      tel: document.getElementById("cliTel").value.trim(),
+      email: document.getElementById("cliEmail").value.trim(),
+      desconto: arred(desc),
+      ativo: document.getElementById("cliAtivo").value === "1",
+      obs: document.getElementById("cliObs").value.trim()
+    };
+
+    if(editId){
+      var c = cliPorId(editId);
+      Object.assign(c, dados);
+      toast("Cliente atualizado.");
+    }else{
+      dados.id = id();
+      db.clientes.push(dados);
+      toast("Cliente cadastrado.");
+    }
+    salvar();
+    limparCliente();
+    renderTudo();
+  });
+
+  function limparCliente(){
+    formCliente.reset();
+    document.getElementById("cliId").value = "";
+    document.getElementById("cliDesc").value = "0";
+    document.getElementById("tituloFormCliente").textContent = "Novo cliente";
+    document.getElementById("btnSalvarCliente").textContent = "Cadastrar cliente";
+  }
+  document.getElementById("btnCancelarCliente").addEventListener("click", limparCliente);
+
+  function editarCliente(x){
+    var c = cliPorId(x);
+    if(!c) return;
+    document.getElementById("cliId").value = c.id;
+    document.getElementById("cliNome").value = c.nome;
+    document.getElementById("cliDoc").value = c.doc || "";
+    document.getElementById("cliTel").value = c.tel || "";
+    document.getElementById("cliEmail").value = c.email || "";
+    document.getElementById("cliDesc").value = c.desconto || 0;
+    document.getElementById("cliAtivo").value = c.ativo ? "1" : "0";
+    document.getElementById("cliObs").value = c.obs || "";
+    document.getElementById("tituloFormCliente").textContent = "Editar cliente";
+    document.getElementById("btnSalvarCliente").textContent = "Salvar alterações";
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  function excluirCliente(x){
+    var c = cliPorId(x);
+    if(!c) return;
+    var vs = vendasDoCliente(x);
+    if(vs.length){
+      toast("Não é possível excluir: o cliente tem vendas registradas.", true);
+      return;
+    }
+    if(!confirm("Excluir o cliente \"" + c.nome + "\" e seus centros de custo?")) return;
+    db.centros = db.centros.filter(function(cc){ return cc.clienteId !== x; });
+    db.clientes = db.clientes.filter(function(y){ return y.id !== x; });
+    salvar(); limparCliente(); renderTudo();
+    toast("Cliente excluído.");
+  }
+
+  function renderClientes(){
+    var tb = document.getElementById("tabClientes");
+    if(!db.clientes.length){
+      tb.innerHTML = '<tr><td colspan="7" class="vazio-tab">Nenhum cliente cadastrado ainda.</td></tr>';
+    }else{
+      tb.innerHTML = db.clientes.map(function(c){
+        var vs = vendasDoCliente(c.id);
+        var tot = vs.reduce(function(s,v){ return s + totalVenda(v); }, 0);
+        var contato = [c.tel, c.email].filter(Boolean).join(" · ") || "—";
+        return '<tr>' +
+          '<td><strong>' + esc(c.nome) + '</strong>' +
+            (c.doc ? '<div style="font-size:.76rem;color:var(--texto-2)">' + esc(c.doc) + '</div>' : '') +
+            (c.ativo ? '' : ' <span class="pill neutra">inativo</span>') + '</td>' +
+          '<td style="font-size:.82rem;color:var(--texto-2)">' + esc(contato) + '</td>' +
+          '<td class="num"><span class="pill">' + pct(c.desconto) + '</span></td>' +
+          '<td class="num">' + centrosDoCliente(c.id).length + '</td>' +
+          '<td class="num">' + vs.length + '</td>' +
+          '<td class="num">' + moeda(tot) + '</td>' +
+          '<td><div class="acoes-tab">' +
+            '<button class="btn sec mini" data-edit-cli="' + c.id + '">Editar</button>' +
+            '<button class="btn perigo mini" data-del-cli="' + c.id + '">Excluir</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join("");
+    }
+    var ativos = db.clientes.filter(function(c){ return c.ativo; }).length;
+    document.getElementById("resumoClientes").textContent =
+      db.clientes.length + " cliente(s) · " + ativos + " ativo(s)";
+  }
+
+  document.getElementById("tabClientes").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if(!b) return;
+    if(b.dataset.editCli) editarCliente(b.dataset.editCli);
+    if(b.dataset.delCli) excluirCliente(b.dataset.delCli);
+  });
+
+  /* ============================================================
+     CENTROS DE CUSTO
+     ============================================================ */
+  var formCentro = document.getElementById("formCentro");
+
+  formCentro.addEventListener("submit", function(e){
+    e.preventDefault();
+    var cliId = document.getElementById("cenCliente").value;
+    var nome = document.getElementById("cenNome").value.trim();
+    if(!cliId){ toast("Cadastre um cliente antes.", true); return; }
+    if(!nome){ toast("Informe a descrição do centro de custo.", true); return; }
+
+    var editId = document.getElementById("cenId").value;
+    var dados = {
+      clienteId: cliId,
+      codigo: document.getElementById("cenCodigo").value.trim(),
+      nome: nome,
+      ativo: document.getElementById("cenAtivo").value === "1"
+    };
+
+    if(editId){
+      Object.assign(cenPorId(editId), dados);
+      toast("Centro de custo atualizado.");
+    }else{
+      dados.id = id();
+      db.centros.push(dados);
+      toast("Centro de custo cadastrado.");
+    }
+    salvar();
+    limparCentro();
+    renderTudo();
+  });
+
+  function limparCentro(){
+    formCentro.reset();
+    document.getElementById("cenId").value = "";
+    document.getElementById("tituloFormCentro").textContent = "Novo centro de custo";
+    document.getElementById("btnSalvarCentro").textContent = "Cadastrar centro de custo";
+  }
+  document.getElementById("btnCancelarCentro").addEventListener("click", limparCentro);
+
+  function editarCentro(x){
+    var c = cenPorId(x);
+    if(!c) return;
+    document.getElementById("cenId").value = c.id;
+    document.getElementById("cenCliente").value = c.clienteId;
+    document.getElementById("cenCodigo").value = c.codigo || "";
+    document.getElementById("cenNome").value = c.nome;
+    document.getElementById("cenAtivo").value = c.ativo ? "1" : "0";
+    document.getElementById("tituloFormCentro").textContent = "Editar centro de custo";
+    document.getElementById("btnSalvarCentro").textContent = "Salvar alterações";
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  function excluirCentro(x){
+    var c = cenPorId(x);
+    if(!c) return;
+    var usados = db.vendas.filter(function(v){ return v.centroId === x; }).length;
+    if(usados){
+      toast("Não é possível excluir: há vendas nesse centro de custo.", true);
+      return;
+    }
+    if(!confirm("Excluir o centro de custo \"" + c.nome + "\"?")) return;
+    db.centros = db.centros.filter(function(y){ return y.id !== x; });
+    salvar(); limparCentro(); renderTudo();
+    toast("Centro de custo excluído.");
+  }
+
+  function renderCentros(){
+    var filtro = document.getElementById("filtroCentroCliente").value;
+    var lista = db.centros.filter(function(c){ return !filtro || c.clienteId === filtro; });
+    var tb = document.getElementById("tabCentros");
+
+    if(!lista.length){
+      tb.innerHTML = '<tr><td colspan="7" class="vazio-tab">' +
+        (db.clientes.length ? "Nenhum centro de custo cadastrado." : "Cadastre um cliente primeiro.") +
+        '</td></tr>';
+    }else{
+      tb.innerHTML = lista.map(function(c){
+        var cli = cliPorId(c.clienteId);
+        var vs = db.vendas.filter(function(v){ return v.centroId === c.id && v.status !== "cancelada"; });
+        var tot = vs.reduce(function(s,v){ return s + totalVenda(v); }, 0);
+        return '<tr>' +
+          '<td>' + (c.codigo ? '<code>' + esc(c.codigo) + '</code>' : '—') + '</td>' +
+          '<td><strong>' + esc(c.nome) + '</strong></td>' +
+          '<td>' + esc(cli ? cli.nome : "—") + '</td>' +
+          '<td>' + (c.ativo ? '<span class="pill">ativo</span>' : '<span class="pill neutra">inativo</span>') + '</td>' +
+          '<td class="num">' + vs.length + '</td>' +
+          '<td class="num">' + moeda(tot) + '</td>' +
+          '<td><div class="acoes-tab">' +
+            '<button class="btn sec mini" data-edit-cen="' + c.id + '">Editar</button>' +
+            '<button class="btn perigo mini" data-del-cen="' + c.id + '">Excluir</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join("");
+    }
+    document.getElementById("resumoCentros").textContent = db.centros.length + " centro(s) de custo";
+  }
+
+  document.getElementById("tabCentros").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if(!b) return;
+    if(b.dataset.editCen) editarCentro(b.dataset.editCen);
+    if(b.dataset.delCen) excluirCentro(b.dataset.delCen);
+  });
+
+  document.getElementById("filtroCentroCliente").addEventListener("change", renderCentros);
+
+  /* ============================================================
+     PRODUTOS
+     ============================================================ */
+  var formProduto = document.getElementById("formProduto");
+
+  formProduto.addEventListener("submit", function(e){
+    e.preventDefault();
+    var nome = document.getElementById("proNome").value.trim();
+    var valor = Number(document.getElementById("proValor").value);
+    if(!nome){ toast("Informe o nome do produto.", true); return; }
+    if(!isFinite(valor) || valor < 0){ toast("Informe um valor unitário válido.", true); return; }
+
+    var editId = document.getElementById("proId").value;
+    var dados = {
+      codigo: document.getElementById("proCodigo").value.trim(),
+      nome: nome,
+      unidade: (document.getElementById("proUnidade").value.trim() || "UN").toUpperCase(),
+      valor: arred(valor),
+      desc: document.getElementById("proDesc").value.trim(),
+      ativo: document.getElementById("proAtivo").value === "1"
+    };
+
+    if(editId){
+      Object.assign(proPorId(editId), dados);
+      toast("Produto atualizado.");
+    }else{
+      dados.id = id();
+      db.produtos.push(dados);
+      toast("Produto cadastrado.");
+    }
+    salvar();
+    limparProduto();
+    renderTudo();
+  });
+
+  function limparProduto(){
+    formProduto.reset();
+    document.getElementById("proId").value = "";
+    document.getElementById("proUnidade").value = "UN";
+    document.getElementById("proValor").value = "0";
+    document.getElementById("tituloFormProduto").textContent = "Novo produto";
+    document.getElementById("btnSalvarProduto").textContent = "Cadastrar produto";
+  }
+  document.getElementById("btnCancelarProduto").addEventListener("click", limparProduto);
+
+  function editarProduto(x){
+    var p = proPorId(x);
+    if(!p) return;
+    document.getElementById("proId").value = p.id;
+    document.getElementById("proCodigo").value = p.codigo || "";
+    document.getElementById("proNome").value = p.nome;
+    document.getElementById("proUnidade").value = p.unidade || "UN";
+    document.getElementById("proValor").value = p.valor;
+    document.getElementById("proDesc").value = p.desc || "";
+    document.getElementById("proAtivo").value = p.ativo ? "1" : "0";
+    document.getElementById("tituloFormProduto").textContent = "Editar produto";
+    document.getElementById("btnSalvarProduto").textContent = "Salvar alterações";
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  function excluirProduto(x){
+    var p = proPorId(x);
+    if(!p) return;
+    var usado = db.vendas.some(function(v){
+      return v.itens.some(function(it){ return it.produtoId === x; });
+    });
+    if(usado){ toast("Não é possível excluir: o produto já foi vendido.", true); return; }
+    if(!confirm("Excluir o produto \"" + p.nome + "\"?")) return;
+    db.produtos = db.produtos.filter(function(y){ return y.id !== x; });
+    salvar(); limparProduto(); renderTudo();
+    toast("Produto excluído.");
+  }
+
+  function renderProdutos(){
+    var tb = document.getElementById("tabProdutos");
+    if(!db.produtos.length){
+      tb.innerHTML = '<tr><td colspan="7" class="vazio-tab">Nenhum produto cadastrado ainda.</td></tr>';
+    }else{
+      tb.innerHTML = db.produtos.map(function(p){
+        var qtd = 0;
+        db.vendas.forEach(function(v){
+          if(v.status === "cancelada") return;
+          v.itens.forEach(function(it){ if(it.produtoId === p.id) qtd += Number(it.qtd) || 0; });
+        });
+        return '<tr>' +
+          '<td>' + (p.codigo ? '<code>' + esc(p.codigo) + '</code>' : '—') + '</td>' +
+          '<td><strong>' + esc(p.nome) + '</strong>' +
+            (p.desc ? '<div style="font-size:.76rem;color:var(--texto-2)">' + esc(p.desc) + '</div>' : '') + '</td>' +
+          '<td>' + esc(p.unidade) + '</td>' +
+          '<td class="num">' + moeda(p.valor) + '</td>' +
+          '<td>' + (p.ativo ? '<span class="pill">ativo</span>' : '<span class="pill neutra">inativo</span>') + '</td>' +
+          '<td class="num">' + qtd + '</td>' +
+          '<td><div class="acoes-tab">' +
+            '<button class="btn sec mini" data-edit-pro="' + p.id + '">Editar</button>' +
+            '<button class="btn perigo mini" data-del-pro="' + p.id + '">Excluir</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join("");
+    }
+    document.getElementById("resumoProdutos").textContent = db.produtos.length + " produto(s)";
+  }
+
+  document.getElementById("tabProdutos").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if(!b) return;
+    if(b.dataset.editPro) editarProduto(b.dataset.editPro);
+    if(b.dataset.delPro) excluirProduto(b.dataset.delPro);
+  });
+
+  /* ============================================================
+     NOVA VENDA
+     ============================================================ */
+  var itensVenda = []; // [{produtoId, qtd}]
+
+  function proximoNumero(){ return db.seq + 1; }
+
+  function renderSelects(){
+    // Cliente da venda
+    var selV = document.getElementById("vCliente");
+    var atualV = selV.value;
+    selV.innerHTML = '<option value="">Selecione o cliente…</option>' +
+      db.clientes.filter(function(c){ return c.ativo; }).map(function(c){
+        return '<option value="' + c.id + '">' + esc(c.nome) + ' — ' + pct(c.desconto) + ' de desconto</option>';
+      }).join("");
+    if(atualV) selV.value = atualV;
+
+    // Cliente do centro de custo
+    var selC = document.getElementById("cenCliente");
+    var atualC = selC.value;
+    selC.innerHTML = '<option value="">Selecione o cliente…</option>' +
+      db.clientes.map(function(c){
+        return '<option value="' + c.id + '">' + esc(c.nome) + '</option>';
+      }).join("");
+    if(atualC) selC.value = atualC;
+
+    // Filtro de centros
+    var fC = document.getElementById("filtroCentroCliente");
+    var atualF = fC.value;
+    fC.innerHTML = '<option value="">Todos os clientes</option>' +
+      db.clientes.map(function(c){
+        return '<option value="' + c.id + '">' + esc(c.nome) + '</option>';
+      }).join("");
+    if(atualF) fC.value = atualF;
+
+    // Filtro do relatório
+    var rC = document.getElementById("rCliente");
+    var atualR = rC.value;
+    rC.innerHTML = '<option value="">Todos</option>' +
+      db.clientes.map(function(c){
+        return '<option value="' + c.id + '">' + esc(c.nome) + '</option>';
+      }).join("");
+    if(atualR) rC.value = atualR;
+  }
+
+  function renderCentrosDaVenda(){
+    var cliId = document.getElementById("vCliente").value;
+    var sel = document.getElementById("vCentro");
+    var lista = centrosDoCliente(cliId).filter(function(c){ return c.ativo; });
+    if(!cliId){
+      sel.innerHTML = '<option value="">Escolha o cliente primeiro</option>';
+    }else if(!lista.length){
+      sel.innerHTML = '<option value="">Nenhum centro de custo ativo — cadastre um</option>';
+    }else{
+      sel.innerHTML = '<option value="">Selecione…</option>' + lista.map(function(c){
+        return '<option value="' + c.id + '">' + (c.codigo ? esc(c.codigo) + " — " : "") + esc(c.nome) + '</option>';
+      }).join("");
+    }
+    var cli = cliPorId(cliId);
+    document.getElementById("vClienteInfo").textContent = cli
+      ? "Desconto do cliente: " + pct(cli.desconto)
+      : "";
+    calcularVenda();
+  }
+
+  function linhaItemHTML(item, idx){
+    var produtosAtivos = db.produtos.filter(function(p){ return p.ativo; });
+    var p = proPorId(item.produtoId);
+    var sub = p ? p.valor * (Number(item.qtd) || 0) : 0;
+    return '<div class="item-venda" data-idx="' + idx + '">' +
+      '<select data-campo="produto">' +
+        '<option value="">Selecione o produto…</option>' +
+        produtosAtivos.map(function(pp){
+          return '<option value="' + pp.id + '"' + (pp.id === item.produtoId ? " selected" : "") + '>' +
+            esc(pp.nome) + ' — ' + moeda(pp.valor) + '</option>';
+        }).join("") +
+      '</select>' +
+      '<input type="number" min="0.01" step="0.01" data-campo="qtd" value="' + (item.qtd || 1) + '" aria-label="Quantidade">' +
+      '<div class="sub">' + moeda(sub) + '</div>' +
+      '<button class="btn-x" type="button" data-remover-item="' + idx + '" aria-label="Remover item">✕</button>' +
+    '</div>';
+  }
+
+  function renderItensVenda(){
+    var box = document.getElementById("itensVenda");
+    if(!db.produtos.filter(function(p){ return p.ativo; }).length){
+      box.innerHTML = '<div style="font-size:.84rem;color:var(--texto-2);padding:6px 2px">Cadastre produtos ativos para lançar uma venda.</div>';
+      return;
+    }
+    if(!itensVenda.length) itensVenda.push({ produtoId:"", qtd:1 });
+    box.innerHTML = itensVenda.map(linhaItemHTML).join("");
+  }
+
+  document.getElementById("itensVenda").addEventListener("change", function(e){
+    var linha = e.target.closest(".item-venda");
+    if(!linha) return;
+    var i = Number(linha.dataset.idx);
+    var campo = e.target.dataset.campo;
+    if(!itensVenda[i]) return;
+    if(campo === "produto") itensVenda[i].produtoId = e.target.value;
+    if(campo === "qtd") itensVenda[i].qtd = Math.max(0, Number(e.target.value) || 0);
+    renderItensVenda();
+    calcularVenda();
+  });
+  document.getElementById("itensVenda").addEventListener("input", function(e){
+    if(e.target.dataset.campo !== "qtd") return;
+    var linha = e.target.closest(".item-venda");
+    var i = Number(linha.dataset.idx);
+    if(!itensVenda[i]) return;
+    itensVenda[i].qtd = Number(e.target.value) || 0;
+    var p = proPorId(itensVenda[i].produtoId);
+    var sub = linha.querySelector(".sub");
+    if(sub) sub.textContent = moeda(p ? p.valor * itensVenda[i].qtd : 0);
+    calcularVenda();
+  });
+
+  document.getElementById("itensVenda").addEventListener("click", function(e){
+    var b = e.target.closest("[data-remover-item]");
+    if(!b) return;
+    var i = Number(b.dataset.removerItem);
+    itensVenda.splice(i, 1);
+    renderItensVenda();
+    calcularVenda();
+  });
+
+  document.getElementById("btnAddItem").addEventListener("click", function(){
+    itensVenda.push({ produtoId:"", qtd:1 });
+    renderItensVenda();
+    calcularVenda();
+  });
+
+  function calcularVenda(){
+    var cli = cliPorId(document.getElementById("vCliente").value);
+    var descCliente = cli ? Number(cli.desconto) || 0 : 0;
+    var descExtra = Math.min(100, Math.max(0, Number(document.getElementById("vDescExtra").value) || 0));
+
+    var bruto = 0, itensValidos = 0;
+    itensVenda.forEach(function(it){
+      var p = proPorId(it.produtoId);
+      if(!p) return;
+      bruto += p.valor * (Number(it.qtd) || 0);
+      itensValidos++;
+    });
+    bruto = arred(bruto);
+
+    var descTotalPct = 100 - ((100 - descCliente) * (100 - descExtra) / 100);
+    var desconto = arred(bruto * descTotalPct / 100);
+    var total = arred(bruto - desconto);
+
+    document.getElementById("resumoVenda").innerHTML =
+      '<div class="l"><span>Subtotal (' + itensValidos + ' item(ns))</span><strong>' + moeda(bruto) + '</strong></div>' +
+      '<div class="l"><span>Desconto do cliente (' + pct(descCliente) + ')</span><strong>− ' + moeda(arred(bruto * descCliente / 100)) + '</strong></div>' +
+      (descExtra ? '<div class="l"><span>Desconto adicional (' + pct(descExtra) + ')</span><strong>− ' + moeda(arred((bruto - bruto * descCliente / 100) * descExtra / 100)) + '</strong></div>' : '') +
+      '<div class="l total"><span>Total</span><strong>' + moeda(total) + '</strong></div>';
+
+    return { bruto:bruto, desconto:desconto, total:total, descPct:arred(descTotalPct) };
+  }
+
+  document.getElementById("vCliente").addEventListener("change", renderCentrosDaVenda);
+  document.getElementById("vDescExtra").addEventListener("input", calcularVenda);
+
+  document.getElementById("btnSalvarVenda").addEventListener("click", function(){
+    var cliId = document.getElementById("vCliente").value;
+    var cenId = document.getElementById("vCentro").value;
+    var data = document.getElementById("vData").value || hoje();
+
+    if(!cliId){ toast("Selecione o cliente.", true); return; }
+    if(!cenId){ toast("Selecione o centro de custo.", true); return; }
+
+    var itens = [];
+    for(var i=0;i<itensVenda.length;i++){
+      var it = itensVenda[i];
+      if(!it.produtoId) continue;
+      var q = Number(it.qtd) || 0;
+      if(q <= 0){ toast("A quantidade deve ser maior que zero.", true); return; }
+      var p = proPorId(it.produtoId);
+      if(!p){ toast("Produto inválido na lista.", true); return; }
+      itens.push({
+        produtoId: p.id, nome: p.nome, unidade: p.unidade,
+        valorUnit: p.valor, qtd: q, subtotal: arred(p.valor * q)
+      });
+    }
+    if(!itens.length){ toast("Adicione ao menos um produto.", true); return; }
+
+    var calc = calcularVenda();
+    var cli = cliPorId(cliId);
+    var cen = cenPorId(cenId);
+
+    db.seq = proximoNumero();
+    var venda = {
+      id: id(),
+      numero: db.seq,
+      data: data,
+      clienteId: cliId,
+      clienteNome: cli.nome,
+      centroId: cenId,
+      centroNome: (cen.codigo ? cen.codigo + " — " : "") + cen.nome,
+      itens: itens,
+      bruto: calc.bruto,
+      descPct: calc.descPct,
+      desconto: calc.desconto,
+      total: calc.total,
+      obs: document.getElementById("vObs").value.trim(),
+      status: "confirmada",
+      criadoEm: new Date().toISOString()
+    };
+    db.vendas.push(venda);
+    salvar();
+
+    toast("Venda nº " + venda.numero + " registrada — " + moeda(venda.total));
+    limparVenda();
+    renderTudo();
+  });
+
+  function limparVenda(){
+    itensVenda = [{ produtoId:"", qtd:1 }];
+    document.getElementById("vCliente").value = "";
+    document.getElementById("vDescExtra").value = "0";
+    document.getElementById("vObs").value = "";
+    document.getElementById("vData").value = hoje();
+    renderCentrosDaVenda();
+    renderItensVenda();
+    calcularVenda();
+    renderNumeroVenda();
+  }
+  document.getElementById("btnLimparVenda").addEventListener("click", limparVenda);
+
+  function renderNumeroVenda(){
+    document.getElementById("vNumero").value = "Nº " + String(proximoNumero()).padStart(4, "0");
+  }
+
+  function renderUltimasVendas(){
+    var tb = document.getElementById("ultimasVendas");
+    var lista = db.vendas.slice().sort(function(a,b){ return b.numero - a.numero; }).slice(0,10);
+    if(!lista.length){
+      tb.innerHTML = '<tr><td colspan="5" class="vazio-tab">Nenhuma venda registrada.</td></tr>';
+      return;
+    }
+    tb.innerHTML = lista.map(function(v){
+      return '<tr>' +
+        '<td><strong>' + String(v.numero).padStart(4,"0") + '</strong></td>' +
+        '<td>' + dataBR(v.data) + '</td>' +
+        '<td>' + esc(v.clienteNome) + '</td>' +
+        '<td style="font-size:.82rem">' + esc(v.centroNome) + '</td>' +
+        '<td class="num">' + moeda(v.total) + '</td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  /* ============================================================
+     HISTÓRICO DE VENDAS
+     ============================================================ */
+  function renderHistorico(){
+    var filtro = (document.getElementById("filtroVendaTexto").value || "").toLowerCase();
+    var lista = db.vendas.slice().sort(function(a,b){ return b.numero - a.numero; });
+
+    if(filtro){
+      lista = lista.filter(function(v){
+        var txt = [
+          String(v.numero), v.clienteNome, v.centroNome, v.obs,
+          v.itens.map(function(i){ return i.nome; }).join(" ")
+        ].join(" ").toLowerCase();
+        return txt.indexOf(filtro) !== -1;
+      });
+    }
+
+    var tb = document.getElementById("tabVendas");
+    if(!lista.length){
+      tb.innerHTML = '<tr><td colspan="10" class="vazio-tab">Nenhuma venda encontrada.</td></tr>';
+    }else{
+      tb.innerHTML = lista.map(function(v){
+        var cancelada = v.status === "cancelada";
+        return '<tr' + (cancelada ? ' style="opacity:.6"' : '') + '>' +
+          '<td><strong>' + String(v.numero).padStart(4,"0") + '</strong></td>' +
+          '<td>' + dataBR(v.data) + '</td>' +
+          '<td>' + esc(v.clienteNome) + '</td>' +
+          '<td style="font-size:.82rem">' + esc(v.centroNome) + '</td>' +
+          '<td class="num">' + v.itens.reduce(function(s,i){ return s + i.qtd; }, 0) + '</td>' +
+          '<td class="num">' + moeda(v.bruto) + '</td>' +
+          '<td class="num">' + pct(v.descPct) + '</td>' +
+          '<td class="num"><strong>' + moeda(v.total) + '</strong></td>' +
+          '<td>' + (cancelada ? '<span class="pill cancelada">cancelada</span>' : '<span class="pill">confirmada</span>') + '</td>' +
+          '<td><div class="acoes-tab">' +
+            '<button class="btn sec mini" data-ver-venda="' + v.id + '">Detalhes</button>' +
+            (cancelada ? '' : '<button class="btn perigo mini" data-cancel-venda="' + v.id + '">Cancelar</button>') +
+          '</div></td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    var validas = db.vendas.filter(function(v){ return v.status !== "cancelada"; });
+    var total = validas.reduce(function(s,v){ return s + totalVenda(v); }, 0);
+    document.getElementById("resumoVendas").textContent =
+      db.vendas.length + " venda(s) · " + validas.length + " confirmada(s) · total " + moeda(total) +
+      " · próximo número: " + String(proximoNumero()).padStart(4,"0");
+  }
+
+  document.getElementById("filtroVendaTexto").addEventListener("input", renderHistorico);
+
+  document.getElementById("tabVendas").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if(!b) return;
+    if(b.dataset.verVenda) verVenda(b.dataset.verVenda);
+    if(b.dataset.cancelVenda) cancelarVenda(b.dataset.cancelVenda);
+  });
+
+  function verVenda(x){
+    var v = db.vendas.find(function(y){ return y.id === x; });
+    if(!v) return;
+    var linhas = v.itens.map(function(i){
+      return i.qtd + " x " + i.nome + " (" + moeda(i.valorUnit) + ") = " + moeda(i.subtotal);
+    }).join("\n");
+    alert(
+      "Venda nº " + String(v.numero).padStart(4,"0") + "\n" +
+      "Data: " + dataBR(v.data) + "\n" +
+      "Cliente: " + v.clienteNome + "\n" +
+      "Centro de custo: " + v.centroNome + "\n\n" +
+      linhas + "\n\n" +
+      "Subtotal: " + moeda(v.bruto) + "\n" +
+      "Desconto (" + pct(v.descPct) + "): − " + moeda(v.desconto) + "\n" +
+      "Total: " + moeda(v.total) +
+      (v.obs ? "\n\nObs.: " + v.obs : "")
+    );
+  }
+
+  function cancelarVenda(x){
+    var v = db.vendas.find(function(y){ return y.id === x; });
+    if(!v) return;
+    if(!confirm("Cancelar a venda nº " + String(v.numero).padStart(4,"0") + "? Ela deixa de entrar nos relatórios.")) return;
+    v.status = "cancelada";
+    salvar();
+    renderTudo();
+    toast("Venda cancelada.");
+  }
+
+  /* ============================================================
+     RELATÓRIO
+     ============================================================ */
+  function vendasFiltradas(){
+    var de = document.getElementById("rDe").value;
+    var ate = document.getElementById("rAte").value;
+    var cli = document.getElementById("rCliente").value;
+    return db.vendas.filter(function(v){
+      if(v.status === "cancelada") return false;
+      if(de && v.data < de) return false;
+      if(ate && v.data > ate) return false;
+      if(cli && v.clienteId !== cli) return false;
+      return true;
+    });
+  }
+
+  function gerarRelatorio(){
+    var lista = vendasFiltradas();
+    var kpi = document.getElementById("kpisRelatorio");
+    var box = document.getElementById("relatorio");
+
+    var totBruto = lista.reduce(function(s,v){ return s + v.bruto; }, 0);
+    var totDesc = lista.reduce(function(s,v){ return s + v.desconto; }, 0);
+    var totLiq = lista.reduce(function(s,v){ return s + totalVenda(v); }, 0);
+
+    kpi.innerHTML =
+      '<div class="kpi"><b>Vendas</b><strong>' + lista.length + '</strong></div>' +
+      '<div class="kpi"><b>Valor bruto</b><strong>' + moeda(totBruto) + '</strong></div>' +
+      '<div class="kpi"><b>Descontos</b><strong>' + moeda(totDesc) + '</strong></div>' +
+      '<div class="kpi"><b>Total líquido</b><strong>' + moeda(totLiq) + '</strong></div>';
+
+    if(!lista.length){
+      box.innerHTML = '<div class="cartao vazio-tab">Nenhuma venda encontrada para os filtros escolhidos.</div>';
+      return;
+    }
+
+    // Agrupa: cliente -> centro de custo -> vendas
+    var porCliente = {};
+    lista.forEach(function(v){
+      var cId = v.clienteId;
+      if(!porCliente[cId]){
+        porCliente[cId] = { nome:v.clienteNome, centros:{}, bruto:0, desconto:0, total:0, qtd:0 };
+      }
+      var g = porCliente[cId];
+      g.bruto += v.bruto; g.desconto += v.desconto; g.total += totalVenda(v); g.qtd++;
+
+      var kId = v.centroId;
+      if(!g.centros[kId]) g.centros[kId] = { nome:v.centroNome, vendas:[], total:0, bruto:0 };
+      g.centros[kId].vendas.push(v);
+      g.centros[kId].total += totalVenda(v);
+      g.centros[kId].bruto += v.bruto;
+    });
+
+    var ordem = Object.keys(porCliente).sort(function(a,b){
+      return porCliente[b].total - porCliente[a].total;
+    });
+
+    box.innerHTML = ordem.map(function(cId){
+      var g = porCliente[cId];
+      var cli = cliPorId(cId);
+      var sub = Object.keys(g.centros).sort(function(a,b){
+        return g.centros[b].total - g.centros[a].total;
+      }).map(function(kId){
+        var cg = g.centros[kId];
+        var rows = cg.vendas.slice().sort(function(a,b){ return b.numero - a.numero; }).map(function(v){
+          var det = v.itens.map(function(i){ return i.qtd + "x " + i.nome; }).join(", ");
+          return '<tr>' +
+            '<td><strong>' + String(v.numero).padStart(4,"0") + '</strong></td>' +
+            '<td>' + dataBR(v.data) + '</td>' +
+            '<td style="font-size:.8rem;color:var(--texto-2)">' + esc(det) + '</td>' +
+            '<td class="num">' + moeda(v.bruto) + '</td>' +
+            '<td class="num">' + pct(v.descPct) + '</td>' +
+            '<td class="num"><strong>' + moeda(v.total) + '</strong></td>' +
+          '</tr>';
+        }).join("");
+
+        return '<div class="sub-grupo">' +
+          '<h4><span style="display:inline">' + esc(cg.nome) + '</span>' +
+          '<span>' + cg.vendas.length + ' venda(s) · ' + moeda(cg.total) + '</span></h4>' +
+          '<div style="overflow-x:auto"><table>' +
+            '<thead><tr><th>Nº</th><th>Data</th><th>Itens</th><th class="num">Bruto</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody>' +
+          '</table></div>' +
+        '</div>';
+      }).join("");
+
+      return '<div class="grupo-cliente">' +
+        '<header>' +
+          '<div>' +
+            '<h3>' + esc(g.nome) + '</h3>' +
+            '<div class="desc">' +
+              (cli ? "Desconto cadastrado: " + pct(cli.desconto) + " · " : "") +
+              g.qtd + ' venda(s) · ' + Object.keys(g.centros).length + ' centro(s) de custo' +
+            '</div>' +
+          '</div>' +
+          '<div class="tot">' + moeda(g.total) + '</div>' +
+        '</header>' + sub +
+      '</div>';
+    }).join("");
+  }
+
+  document.getElementById("btnGerarRel").addEventListener("click", gerarRelatorio);
+  document.getElementById("btnLimparFiltros").addEventListener("click", function(){
+    document.getElementById("rDe").value = "";
+    document.getElementById("rAte").value = "";
+    document.getElementById("rCliente").value = "";
+    gerarRelatorio();
+  });
+  document.getElementById("btnImprimir").addEventListener("click", function(){ window.print(); });
+
+  /* ============================================================
+     PLANILHA XLSX — abas: Clientes, Centro de Custo, Produtos, Vendas
+     ============================================================ */
+  function abaClientes(){
+    var linhas = db.clientes.map(function(c){
+      var vs = vendasDoCliente(c.id);
+      var tot = vs.reduce(function(s,v){ return s + totalVenda(v); }, 0);
+      return [
+        c.nome, c.doc || "", c.tel || "", c.email || "",
+        Number(c.desconto) || 0, c.ativo ? "Ativo" : "Inativo",
+        centrosDoCliente(c.id).length, vs.length, arred(tot), c.obs || ""
+      ];
+    });
+    return {
+      nome: "Clientes", ativa: true,
+      colunas: [
+        { titulo:"Cliente", largura:32, tipo:"texto" },
+        { titulo:"CPF / CNPJ", largura:20, tipo:"texto" },
+        { titulo:"Telefone", largura:18, tipo:"texto" },
+        { titulo:"E-mail", largura:28, tipo:"texto" },
+        { titulo:"Desconto (%)", largura:13, tipo:"perc" },
+        { titulo:"Situação", largura:11, tipo:"texto" },
+        { titulo:"Centros de custo", largura:16, tipo:"num" },
+        { titulo:"Vendas", largura:9, tipo:"num" },
+        { titulo:"Total vendido", largura:16, tipo:"moeda" },
+        { titulo:"Observação", largura:30, tipo:"texto" }
+      ],
+      linhas: linhas,
+      totais: ["TOTAL", "", "", "", null, "", null,
+               { formula:"SUM(H2:H" + (linhas.length + 1) + ")" },
+               { formula:"SUM(I2:I" + (linhas.length + 1) + ")" }, ""]
+    };
+  }
+
+  function abaCentros(){
+    var linhas = db.centros.map(function(c){
+      var cli = cliPorId(c.clienteId);
+      var vs = db.vendas.filter(function(v){ return v.centroId === c.id && v.status !== "cancelada"; });
+      var tot = vs.reduce(function(s,v){ return s + totalVenda(v); }, 0);
+      return [
+        c.codigo || "", c.nome, cli ? cli.nome : "",
+        cli ? (Number(cli.desconto) || 0) : 0,
+        c.ativo ? "Ativo" : "Inativo", vs.length, arred(tot)
+      ];
+    });
+    return {
+      nome: "Centro de Custo",
+      colunas: [
+        { titulo:"Código", largura:12, tipo:"texto" },
+        { titulo:"Descrição", largura:30, tipo:"texto" },
+        { titulo:"Cliente", largura:32, tipo:"texto" },
+        { titulo:"Desconto do cliente (%)", largura:18, tipo:"perc" },
+        { titulo:"Situação", largura:11, tipo:"texto" },
+        { titulo:"Vendas", largura:9, tipo:"num" },
+        { titulo:"Total vendido", largura:16, tipo:"moeda" }
+      ],
+      linhas: linhas,
+      totais: ["TOTAL", "", "", null, "",
+               { formula:"SUM(F2:F" + (linhas.length + 1) + ")" },
+               { formula:"SUM(G2:G" + (linhas.length + 1) + ")" }]
+    };
+  }
+
+  function abaProdutos(){
+    var linhas = db.produtos.map(function(p){
+      var qtd = 0, tot = 0;
+      db.vendas.forEach(function(v){
+        if(v.status === "cancelada") return;
+        v.itens.forEach(function(it){
+          if(it.produtoId === p.id){ qtd += Number(it.qtd) || 0; tot += Number(it.subtotal) || 0; }
+        });
+      });
+      return [p.codigo || "", p.nome, p.unidade || "UN", Number(p.valor) || 0,
+              p.ativo ? "Ativo" : "Inativo", qtd, arred(tot), p.desc || ""];
+    });
+    return {
+      nome: "Produtos",
+      colunas: [
+        { titulo:"Código", largura:12, tipo:"texto" },
+        { titulo:"Produto", largura:32, tipo:"texto" },
+        { titulo:"Unidade", largura:10, tipo:"texto" },
+        { titulo:"Valor unitário", largura:16, tipo:"moeda" },
+        { titulo:"Situação", largura:11, tipo:"texto" },
+        { titulo:"Qtd. vendida", largura:13, tipo:"num" },
+        { titulo:"Total vendido", largura:16, tipo:"moeda" },
+        { titulo:"Descrição", largura:32, tipo:"texto" }
+      ],
+      linhas: linhas,
+      totais: ["TOTAL", "", "", null, "",
+               { formula:"SUM(F2:F" + (linhas.length + 1) + ")" },
+               { formula:"SUM(G2:G" + (linhas.length + 1) + ")" }, ""]
+    };
+  }
+
+  function abaVendas(){
+    var linhas = db.vendas.slice().sort(function(a,b){ return a.numero - b.numero; }).map(function(v){
+      return [
+        Number(v.numero) || 0, v.data, v.clienteNome, v.centroNome,
+        v.itens.map(function(i){ return i.qtd + "x " + i.nome; }).join("; "),
+        v.itens.reduce(function(s,i){ return s + (Number(i.qtd) || 0); }, 0),
+        Number(v.bruto) || 0, Number(v.descPct) || 0, Number(v.desconto) || 0,
+        totalVenda(v),
+        v.status === "cancelada" ? "Cancelada" : "Confirmada",
+        v.obs || ""
+      ];
+    });
+    return {
+      nome: "Vendas",
+      colunas: [
+        { titulo:"Nº da venda", largura:12, tipo:"num" },
+        { titulo:"Data", largura:12, tipo:"data" },
+        { titulo:"Cliente", largura:30, tipo:"texto" },
+        { titulo:"Centro de custo", largura:30, tipo:"texto" },
+        { titulo:"Itens", largura:44, tipo:"texto" },
+        { titulo:"Qtd. total", largura:11, tipo:"num" },
+        { titulo:"Valor bruto", largura:15, tipo:"moeda" },
+        { titulo:"Desconto (%)", largura:12, tipo:"perc" },
+        { titulo:"Valor do desconto", largura:17, tipo:"moeda" },
+        { titulo:"Total", largura:15, tipo:"moeda" },
+        { titulo:"Status", largura:12, tipo:"texto" },
+        { titulo:"Observação", largura:28, tipo:"texto" }
+      ],
+      linhas: linhas,
+      totais: ["TOTAL", "", "", "", "",
+               { formula:"SUM(F2:F" + (linhas.length + 1) + ")" },
+               { formula:"SUM(G2:G" + (linhas.length + 1) + ")" },
+               null,
+               { formula:"SUM(I2:I" + (linhas.length + 1) + ")" },
+               { formula:"SUM(J2:J" + (linhas.length + 1) + ")" }, "", ""]
+    };
+  }
+
+  document.getElementById("btnPlanilha").addEventListener("click", function(){
+    if(!window.PlanilhaXLSX){ toast("Componente da planilha não carregou.", true); return; }
+    try{
+      var bytes = window.PlanilhaXLSX.gerar([
+        abaClientes(), abaCentros(), abaProdutos(), abaVendas()
+      ]);
+      var blob = new Blob([bytes], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "bestcad-vendas-" + hoje() + ".xlsx";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+      toast("Planilha gerada com 4 abas.");
+    }catch(err){
+      toast("Erro ao gerar a planilha.", true);
+    }
+  });
+
+  /* ============================================================
+     EXPORTAR / IMPORTAR (JSON)
+     ============================================================ */
+  document.getElementById("btnExportar").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(db, null, 2)], { type:"application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gestao-vendas-" + hoje() + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Backup gerado.");
+  });
+
+  document.getElementById("btnImportar").addEventListener("click", function(){
+    document.getElementById("arqImport").click();
+  });
+
+  document.getElementById("arqImport").addEventListener("change", function(e){
+    var f = e.target.files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{
+        var d = JSON.parse(r.result);
+        if(!d || !Array.isArray(d.clientes)) throw new Error("formato");
+        if(!confirm("Substituir todos os dados atuais pelo arquivo importado?")) return;
+        db = {
+          clientes: d.clientes || [], centros: d.centros || [],
+          produtos: d.produtos || [], vendas: d.vendas || [],
+          seq: d.seq || (d.vendas || []).reduce(function(m,v){ return Math.max(m, v.numero || 0); }, 0)
+        };
+        salvar(); limparCliente(); limparCentro(); limparProduto(); limparVenda(); renderTudo();
+        toast("Dados importados.");
+      }catch(err){ toast("Arquivo inválido.", true); }
+      e.target.value = "";
+    };
+    r.readAsText(f);
+  });
+
+  /* ============================================================
+     RENDER GERAL + DADOS DE EXEMPLO
+     ============================================================ */
+  function renderTudo(){
+    renderSelects();
+    renderClientes();
+    renderCentros();
+    renderProdutos();
+    renderUltimasVendas();
+    renderHistorico();
+    renderCentrosDaVenda();
+    renderItensVenda();
+    renderNumeroVenda();
+    calcularVenda();
+    gerarRelatorio();
+  }
+
+  function seed(){
+    if(db.clientes.length || db.produtos.length) return;
+    var c1 = { id:id(), nome:"Mercado Bom Preço Ltda", doc:"12.345.678/0001-90", tel:"(11) 3333-1000",
+               email:"compras@bompreco.com", desconto:5, ativo:true, obs:"Cliente desde 2023" };
+    var c2 = { id:id(), nome:"Padaria Pão Quente", doc:"98.765.432/0001-10", tel:"(11) 98888-2020",
+               email:"contato@paoquente.com", desconto:8.5, ativo:true, obs:"" };
+    db.clientes.push(c1, c2);
+
+    var k1 = { id:id(), clienteId:c1.id, codigo:"CC-001", nome:"Filial Centro", ativo:true };
+    var k2 = { id:id(), clienteId:c1.id, codigo:"CC-002", nome:"Filial Zona Sul", ativo:true };
+    var k3 = { id:id(), clienteId:c2.id, codigo:"CC-003", nome:"Loja Matriz", ativo:true };
+    db.centros.push(k1, k2, k3);
+
+    var p1 = { id:id(), codigo:"P-001", nome:"Camiseta Básica Algodão", unidade:"UN", valor:69.90, desc:"Malha 100% algodão", ativo:true };
+    var p2 = { id:id(), codigo:"P-002", nome:"Caneca Cerâmica 300ml", unidade:"UN", valor:39.50, desc:"", ativo:true };
+    var p3 = { id:id(), codigo:"P-003", nome:"Tênis Casual Couro", unidade:"PAR", valor:189.00, desc:"", ativo:true };
+    var p4 = { id:id(), codigo:"P-004", nome:"Mochila Urbana", unidade:"UN", valor:149.90, desc:"", ativo:true };
+    db.produtos.push(p1, p2, p3, p4);
+
+    db.vendas.push(novaVendaDemo(c1, k1, [{p:p1,q:3},{p:p2,q:2}], "2025-01-10"));
+    db.vendas.push(novaVendaDemo(c1, k2, [{p:p3,q:1}], "2025-01-15"));
+    db.vendas.push(novaVendaDemo(c2, k3, [{p:p2,q:10},{p:p4,q:2}], "2025-01-18"));
+    db.seq = 3;
+    salvar();
+  }
+
+  function novaVendaDemo(cli, cen, itens, data){
+    db.seq = (db.seq || 0) + 1;
+    var arr = itens.map(function(x){
+      return {
+        produtoId:x.p.id, nome:x.p.nome, unidade:x.p.unidade,
+        valorUnit:x.p.valor, qtd:x.q, subtotal:arred(x.p.valor * x.q)
+      };
+    });
+    var bruto = arred(arr.reduce(function(s,i){ return s + i.subtotal; }, 0));
+    var desc = arred(bruto * (cli.desconto || 0) / 100);
+    return {
+      id:id(), numero:db.seq, data:data,
+      clienteId:cli.id, clienteNome:cli.nome,
+      centroId:cen.id, centroNome:cen.codigo + " — " + cen.nome,
+      itens:arr, bruto:bruto, descPct:cli.desconto || 0, desconto:desc,
+      total:arred(bruto - desc), obs:"", status:"confirmada", criadoEm:new Date().toISOString()
+    };
+  }
+
+  /* ---------- Início ---------- */
+  document.getElementById("vData").value = hoje();
+  seed();
+  renderTudo();
+})();
+</script>
+</body>
+</html>
